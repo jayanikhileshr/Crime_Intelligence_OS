@@ -1,0 +1,6 @@
+{
+  "name": "Crime Intelligence OS",
+  "description": "The AI Operating System for Modern Law Enforcement.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
