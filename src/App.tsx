@@ -1,3 +1,4 @@
+import { dataStore } from "./dataStore";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -24,6 +25,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [copilotPrompt, setCopilotPrompt] = useState<string | null>(null);
   const [selectedSuspectId, setSelectedSuspectId] = useState<string | null>(null);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
 
   // Time metrics
   const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
@@ -37,25 +39,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    async function loadAppCore() {
-      try {
-        const [stRes, alRes] = await Promise.all([
-          fetch("/api/stations"),
-          fetch("/api/alerts")
-        ]);
-        const stationsData = await stRes.json();
-        const alertsData = await alRes.json();
+  dataStore.initialize();
 
-        setStations(stationsData);
-        setAlerts(alertsData);
-      } catch (err) {
-        console.error("Failed to load core telemetry:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadAppCore();
-  }, []);
+  setStations(dataStore.stations);
+
+  setAlerts(dataStore.alerts);
+
+  setLoading(false);
+}, []);
 
   const handleSelectTab = (tab: string) => {
     setActiveTab(tab);
@@ -99,15 +90,24 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-text-primary)] flex select-none font-sans overflow-x-hidden">
+    <div className="h-screen bg-[var(--color-canvas)] text-[var(--color-text-primary)] flex select-none font-sans overflow-hidden">
       {/* 1. Expandable Left Sidebar */}
-      <Sidebar activeTab={activeTab} onSelectTab={handleSelectTab} />
+      <Sidebar
+  activeTab={activeTab}
+  onSelectTab={handleSelectTab}
+  onExpandChange={setSidebarExpanded}
+/>
 
       {/* Main Framework Layout (Shifted left for collapsed sidebar) */}
-      <div className="flex-1 pl-16 flex flex-col xl:flex-row min-w-0">
+      <div
+  className="flex-1 flex flex-col xl:flex-row min-w-0 h-screen overflow-hidden transition-all duration-300"
+  style={{
+    paddingLeft: sidebarExpanded ? 295 : 82,
+  }}
+>
 
         {/* Core Main View Container */}
-        <main className="flex-1 p-6 md:p-8 space-y-8 min-w-0 overflow-y-auto max-h-screen">
+        <main className="flex-1 p-6 md:p-8 space-y-8 min-w-0 overflow-y-auto h-screen">
 
           {/* TOP NAVBAR */}
           <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-[var(--color-border)] text-left">
@@ -263,12 +263,13 @@ export default function App() {
         </main>
 
         {/* 2. Persistent Right Side AI Copilot */}
-        <aside className="w-full xl:w-[400px] border-l border-[var(--color-border)] p-6 flex flex-col shrink-0">
-          <div className="sticky top-6 h-[calc(100vh-48px)] flex flex-col">
+       <aside className="w-full xl:w-[420px] h-screen border-l border-[var(--color-border)] p-6 flex flex-col shrink-0 overflow-hidden">
+         <div className="h-full min-h-0 flex flex-col">
             <AICopilot
-              contextCaseId={activeCase?.id}
-              onSelectPrompt={(p) => setCopilotPrompt(p)}
-            />
+  contextCaseId={activeCase?.id}
+  externalPrompt={copilotPrompt}
+  onSelectPrompt={(p) => setCopilotPrompt(p)}
+/>
           </div>
         </aside>
 

@@ -32,11 +32,13 @@ import { AIChatMessage } from "../types";
 interface AICopilotProps {
   contextCaseId?: string | null;
   onSelectPrompt?: (text: string) => void;
+  externalPrompt?: string | null;
 }
 
 export default function AICopilot({
   contextCaseId,
   onSelectPrompt,
+  externalPrompt,
 }: AICopilotProps) {
 
   const [messages, setMessages] =
@@ -171,6 +173,15 @@ export default function AICopilot({
     return ()=>clearInterval(timer);
 
   },[listening]);
+  useEffect(() => {
+  if (!externalPrompt) return;
+
+  setInput(externalPrompt);
+
+  sendMessage(externalPrompt);
+
+}, [externalPrompt]);
+
 
   const refreshMetrics=()=>{
 
@@ -471,7 +482,7 @@ AI recommends surveillance expansion, telecom analysis and financial monitoring.
 
   return (
 
-    <div className="flex flex-col h-full rounded-3xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)]">
+    <div className="flex flex-col h-[calc(100vh-120px)] min-h-0 rounded-3xl overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)]">
 
       {/* ===================================================== */}
       {/* HEADER */}
@@ -775,7 +786,7 @@ AI recommends surveillance expansion, telecom analysis and financial monitoring.
 
           </div>
 
-          <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
 
             {quickActions.map((item)=>{
 
@@ -806,7 +817,7 @@ AI recommends surveillance expansion, telecom analysis and financial monitoring.
 
                   }}
 
-                  className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-2)] p-5 text-left transition"
+                  className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-2)] p-4 text-left transition min-h-[170px]"
 
                 >
 
@@ -816,13 +827,13 @@ AI recommends surveillance expansion, telecom analysis and financial monitoring.
 
                   </div>
 
-                  <h3 className="mt-5 font-semibold">
+                  <h3 className="mt-4 font-semibold text-sm">
 
                     {item.title}
 
                   </h3>
 
-                  <p className="mt-2 text-sm leading-6 text-[var(--color-text-tertiary)]">
+                  <p className="mt-1 text-xs leading-5 text-[var(--color-text-tertiary)]">
 
                     {item.subtitle}
 
@@ -852,7 +863,9 @@ AI recommends surveillance expansion, telecom analysis and financial monitoring.
       {/* CHAT WINDOW */}
       {/* ===================================================== */}
 
-      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+      <div
+  className="flex-1 min-h-[400px] overflow-y-auto px-6 py-6 space-y-6 border-2 border-red-500"
+>
 
         <AnimatePresence initial={false}>
                     {messages.map((message) => (
@@ -1119,7 +1132,7 @@ AI recommends surveillance expansion, telecom analysis and financial monitoring.
 
           )}
 
-          <div ref={bottomRef}/>
+          <div ref={bottomRef} className="h-4" />
 
         </AnimatePresence>
 

@@ -228,27 +228,27 @@ export interface PoliceStation {
 
   district: string;
 
+  city: string;
+
   address: string;
 
-  latitude: number;
-
-  longitude: number;
+  officerInCharge: string;
 
   contactNumber: string;
 
   email: string;
 
-  activeOfficersCount: number;
+  latitude: number;
 
-  jurisdictionArea: string[];
+  longitude: number;
+
+  totalOfficers: number;
+
+  activeFIRs: number;
 
   status:
     | "ACTIVE"
     | "UNDER_MAINTENANCE";
-
-  totalCases?: number;
-
-  totalVehicles?: number;
 }
 /* =====================================================
    Criminal Network Link

@@ -1,18 +1,44 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+import {
+  motion,
+  AnimatePresence,
+} from "motion/react";
+
 import {
   Users,
   Network,
+  Search,
+  Filter,
+  BrainCircuit,
   ShieldAlert,
   ShieldCheck,
   Building2,
-  X,
-  BrainCircuit,
-  Activity,
   Sparkles,
+  Activity,
+  Target,
+  Eye,
+  Download,
+  RefreshCw,
+  X,
+  ZoomIn,
+  ZoomOut,
+  LocateFixed,
+  Radar,
+  Info,
+  ArrowRight,
 } from "lucide-react";
 
 import { NetworkLink } from "../types";
+
+/* ------------------------------------------------ */
+/* TYPES */
+/* ------------------------------------------------ */
 
 interface NodeItem {
   id: string;
@@ -29,6 +55,14 @@ interface NetworkGraphProps {
   onSelectSuspect?: (id: string) => void;
 }
 
+type FilterType =
+  | "ALL"
+  | "WANTED"
+  | "GANG"
+  | "FINANCIAL"
+  | "FAMILY"
+  | "ASSOCIATE";
+
 interface HoveredLink {
   source: string;
   target: string;
@@ -36,11 +70,24 @@ interface HoveredLink {
   strength: number;
 }
 
+/* ------------------------------------------------ */
+/* COMPONENT */
+/* ------------------------------------------------ */
+
 export default function NetworkGraph({
   onSelectSuspect,
 }: NetworkGraphProps) {
-  const [nodes, setNodes] = useState<NodeItem[]>([]);
-  const [links, setLinks] = useState<NetworkLink[]>([]);
+
+  const svgRef = useRef<SVGSVGElement>(null);
+
+  const [nodes, setNodes] =
+    useState<NodeItem[]>([]);
+
+  const [links, setLinks] =
+    useState<NetworkLink[]>([]);
+
+  const [loading, setLoading] =
+    useState(true);
 
   const [selectedNode, setSelectedNode] =
     useState<NodeItem | null>(null);
@@ -51,548 +98,981 @@ export default function NetworkGraph({
   const [hoveredLink, setHoveredLink] =
     useState<HoveredLink | null>(null);
 
-  const [loading, setLoading] = useState(true);
+  const [search, setSearch] =
+    useState("");
+
+  const [filter, setFilter] =
+    useState<FilterType>("ALL");
+
+  const [zoom, setZoom] =
+    useState(1);
+
+  const [offset, setOffset] =
+    useState({
+      x: 0,
+      y: 0,
+    });
+
+  const [showLegend, setShowLegend] =
+    useState(true);
+
+  const [showInsights, setShowInsights] =
+    useState(true);
+
+/* ------------------------------------------------ */
+/* FETCH */
+/* ------------------------------------------------ */
 
   useEffect(() => {
+
     async function fetchGraph() {
+
       try {
-        const res = await fetch("/api/network-graph");
-        const data = await res.json();
+
+        const res =
+          await fetch("/api/network-graph");
+
+        const data =
+          await res.json();
 
         if (!res.ok) return;
 
-        const centerX = 300;
-        const centerY = 220;
+        const cx = 350;
+        const cy = 240;
 
-        const formatted = data.nodes.map(
-          (node: NodeItem, index: number) => {
-            const wanted = node.status === "WANTED";
+        const formatted =
+          data.nodes.map(
+            (
+              node: NodeItem,
+              index: number
+            ) => {
 
-            const radius = wanted
-              ? 70 + (index % 2) * 20
-              : 150 + (index % 4) * 18;
+              const wanted =
+                node.status ===
+                "WANTED";
 
-            const angle =
-              (index / data.nodes.length) *
+              const radius =
+                wanted
+                  ? 80 +
+                    (index % 2) * 20
+                  : 170 +
+                    (index % 5) * 25;
+
+              const angle =
+                (index /
+                  data.nodes.length) *
                 Math.PI *
-                2 +
-              (index % 2 ? 0.4 : 0);
+                2;
 
-            return {
-              ...node,
-              x:
-                centerX +
-                radius * Math.cos(angle),
-              y:
-                centerY +
-                radius * Math.sin(angle),
-            };
-          }
-        );
+              return {
+
+                ...node,
+
+                x:
+                  cx +
+                  radius *
+                    Math.cos(angle),
+
+                y:
+                  cy +
+                  radius *
+                    Math.sin(angle),
+
+              };
+
+            }
+          );
 
         setNodes(formatted);
+
         setLinks(data.links);
-      } catch (err) {
-        console.error(err);
+
+      } catch (e) {
+
+        console.error(e);
+
       } finally {
+
         setLoading(false);
+
       }
+
     }
 
     fetchGraph();
+
   }, []);
 
-  const stats = useMemo(() => {
-    const wanted = nodes.filter(
-      (n) => n.status === "WANTED"
-    ).length;
+/* ------------------------------------------------ */
+/* SEARCH */
+/* ------------------------------------------------ */
 
-    const custody = nodes.filter(
-      (n) => n.status === "IN_CUSTODY"
-    ).length;
+const visibleNodes =
+  useMemo(() => {
 
-    const gangs = new Set(
-      nodes
-        .filter((n) => n.gang !== "None")
-        .map((n) => n.gang)
-    ).size;
+    return nodes.filter((n) => {
+
+      const matchesSearch =
+        n.name
+          .toLowerCase()
+          .includes(
+            search.toLowerCase()
+          ) ||
+
+        n.alias
+          .toLowerCase()
+          .includes(
+            search.toLowerCase()
+          );
+
+      switch (filter) {
+
+        case "WANTED":
+          return (
+            matchesSearch &&
+            n.status === "WANTED"
+          );
+
+        case "GANG":
+          return (
+            matchesSearch &&
+            n.gang !== "None"
+          );
+
+        default:
+          return matchesSearch;
+
+      }
+
+    });
+
+  }, [
+    nodes,
+    search,
+    filter,
+  ]);
+
+/* ------------------------------------------------ */
+/* AI INSIGHTS */
+/* ------------------------------------------------ */
+
+const insights =
+  useMemo(() => {
+
+    const wanted =
+      nodes.filter(
+        n =>
+          n.status ===
+          "WANTED"
+      ).length;
+
+    const gangs =
+      new Set(
+        nodes
+          .filter(
+            n =>
+              n.gang !==
+              "None"
+          )
+          .map(
+            n => n.gang
+          )
+      ).size;
+
+    const averageRisk =
+      nodes.length
+        ? Math.round(
+            nodes.reduce(
+              (a, b) =>
+                a +
+                b.riskScore,
+              0
+            ) /
+              nodes.length
+          )
+        : 0;
+
+    const strongest =
+      [...nodes].sort(
+        (
+          a,
+          b
+        ) =>
+          b.riskScore -
+          a.riskScore
+      )[0];
 
     return {
-      suspects: nodes.length,
-      links: links.length,
+
+      suspects:
+        nodes.length,
+
+      relationships:
+        links.length,
+
       wanted,
-      custody,
+
       gangs,
+
+      averageRisk,
+
+      strongest,
+
     };
-  }, [nodes, links]);
 
-  const connectedNodes = useMemo(() => {
-    if (!selectedNode) return new Set<string>();
+  }, [
+    nodes,
+    links,
+  ]);
 
-    const ids = new Set<string>();
+/* ------------------------------------------------ */
+/* CONNECTED */
+/* ------------------------------------------------ */
 
-    ids.add(selectedNode.id);
+const connected =
+  useMemo(() => {
 
-    links.forEach((l) => {
-      if (l.source === selectedNode.id)
-        ids.add(l.target);
+    if (!selectedNode)
+      return new Set<
+        string
+      >();
 
-      if (l.target === selectedNode.id)
-        ids.add(l.source);
+    const ids =
+      new Set<
+        string
+      >();
+
+    ids.add(
+      selectedNode.id
+    );
+
+    links.forEach(l => {
+
+      if (
+        l.source ===
+        selectedNode.id
+      )
+        ids.add(
+          l.target
+        );
+
+      if (
+        l.target ===
+        selectedNode.id
+      )
+        ids.add(
+          l.source
+        );
+
     });
 
     return ids;
-  }, [selectedNode, links]);
 
-  const getNodeConfig = (
-    status: string,
-    gang: string
-  ) => {
-    if (status === "WANTED")
-      return {
-        fill: "#F04438",
-        glow: "rgba(240,68,56,.35)",
-      };
+  }, [
+    selectedNode,
+    links,
+  ]);
 
-    if (status === "IN_CUSTODY")
-      return {
-        fill: "#2FB870",
-        glow: "rgba(47,184,112,.35)",
-      };
+/* ------------------------------------------------ */
+/* COLORS */
+/* ------------------------------------------------ */
 
-    if (gang !== "None")
-      return {
-        fill: "#F0A93B",
-        glow: "rgba(240,169,59,.35)",
-      };
+function nodeColor(
+  node: NodeItem
+) {
 
-    return {
-      fill: "#4C8FE8",
-      glow: "rgba(76,143,232,.35)",
-    };
-  };
+  if (
+    node.status ===
+    "WANTED"
+  )
+    return "#EF4444";
 
-  const getRelationshipColor = (
-  relationship: NetworkLink["relationship"]
-) => {
-    switch (relationship) {
-      case "GANG_MEMBER":
-        return "#F0A93B";
+  if (
+    node.status ===
+    "IN_CUSTODY"
+  )
+    return "#22C55E";
 
-      case "ASSOCIATE":
-        return "#2563EB";
+  if (
+    node.gang !==
+    "None"
+  )
+    return "#F59E0B";
 
-      case "FAMILY":
-        return "#2FB870";
+  return "#3B82F6";
 
-      case "FINANCIAL":
-        return "#8B5CF6";
+}
 
-      default:
-        return "#F04438";
-    }
-  };
+function relationColor(
+  relation:
+    NetworkLink["relationship"]
+) {
 
-  const getThreatLevel = (risk: number) => {
-    if (risk >= 85)
-      return {
-        label: "Critical",
-        color: "text-red-500",
-      };
+  switch (
+    relation
+  ) {
 
-    if (risk >= 65)
-      return {
-        label: "High",
-        color: "text-orange-500",
-      };
+    case "GANG_MEMBER":
+      return "#F59E0B";
 
-    if (risk >= 40)
-      return {
-        label: "Medium",
-        color: "text-yellow-500",
-      };
+    case "FAMILY":
+      return "#22C55E";
 
-    return {
-      label: "Low",
-      color: "text-green-500",
-    };
-  };
+    case "FINANCIAL":
+      return "#8B5CF6";
 
-  return (
-    <div className="panel relative overflow-hidden h-[650px]">
+    case "ASSOCIATE":
+      return "#3B82F6";
 
-      {/* Header */}
+    default:
+      return "#EF4444";
 
-      <div className="flex items-center justify-between mb-5">
+  }
+
+}
+/* ------------------------------------------------ */
+/* HEADER */
+/* ------------------------------------------------ */
+
+return (
+  <div className="panel relative overflow-hidden p-6">
+
+    {/* Background Glow */}
+
+    <div className="absolute inset-0 pointer-events-none">
+      <div className="absolute -top-24 -left-20 w-72 h-72 rounded-full bg-cyan-500/10 blur-3xl" />
+      <div className="absolute bottom-0 right-0 w-72 h-72 rounded-full bg-blue-500/10 blur-3xl" />
+    </div>
+
+    <div className="relative z-10">
+
+      {/* Top Header */}
+
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
 
         <div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
 
-            <Network className="w-5 h-5 text-[var(--color-accent)]" />
+            <motion.div
+              animate={{
+                rotate: [0, 360],
+              }}
+              transition={{
+                repeat: Infinity,
+                duration: 20,
+                ease: "linear",
+              }}
+            >
+              <Radar className="w-7 h-7 text-cyan-400" />
+            </motion.div>
 
-            <h3 className="font-semibold text-lg">
-              Criminal Intelligence Network
-            </h3>
+            <div>
 
-          </div>
+              <h2 className="text-2xl font-bold">
+                Criminal Intelligence Network
+              </h2>
 
-          <p className="text-sm text-[var(--color-text-tertiary)] mt-1">
-            AI-generated relationship graph
-            between suspects, gangs and
-            criminal associations
-          </p>
+              <p className="text-sm text-[var(--color-text-tertiary)] mt-1">
+                AI-powered relationship mapping between suspects,
+                gangs, financial links and criminal associations.
+              </p>
 
-        </div>
-
-        <div className="flex items-center gap-2 text-xs">
-
-          <div className="px-2 py-1 rounded-lg bg-red-500/10 text-red-500">
-            Wanted
-          </div>
-
-          <div className="px-2 py-1 rounded-lg bg-green-500/10 text-green-500">
-            Custody
-          </div>
-
-          <div className="px-2 py-1 rounded-lg bg-yellow-500/10 text-yellow-500">
-            Gang
-          </div>
-
-          <div className="px-2 py-1 rounded-lg bg-blue-500/10 text-blue-500">
-            Normal
-          </div>
-
-        </div>
-
-      </div>
-
-      {/* Statistics */}
-
-      <div className="grid grid-cols-5 gap-3 mb-5">
-                <div className="panel p-3">
-          <div className="flex items-center gap-2 mb-2">
-            <Users className="w-4 h-4 text-[var(--color-accent)]" />
-            <span className="text-xs text-[var(--color-text-tertiary)]">
-              Suspects
-            </span>
-          </div>
-
-          <div className="text-2xl font-bold">
-            {stats.suspects}
-          </div>
-        </div>
-
-        <div className="panel p-3">
-          <div className="flex items-center gap-2 mb-2">
-            <Network className="w-4 h-4 text-blue-500" />
-            <span className="text-xs text-[var(--color-text-tertiary)]">
-              Relationships
-            </span>
-          </div>
-
-          <div className="text-2xl font-bold">
-            {stats.links}
-          </div>
-        </div>
-
-        <div className="panel p-3">
-          <div className="flex items-center gap-2 mb-2">
-            <ShieldAlert className="w-4 h-4 text-red-500" />
-            <span className="text-xs text-[var(--color-text-tertiary)]">
-              Wanted
-            </span>
-          </div>
-
-          <div className="text-2xl font-bold text-red-500">
-            {stats.wanted}
-          </div>
-        </div>
-
-        <div className="panel p-3">
-          <div className="flex items-center gap-2 mb-2">
-            <ShieldCheck className="w-4 h-4 text-green-500" />
-            <span className="text-xs text-[var(--color-text-tertiary)]">
-              In Custody
-            </span>
-          </div>
-
-          <div className="text-2xl font-bold text-green-500">
-            {stats.custody}
-          </div>
-        </div>
-
-        <div className="panel p-3">
-          <div className="flex items-center gap-2 mb-2">
-            <Building2 className="w-4 h-4 text-yellow-500" />
-            <span className="text-xs text-[var(--color-text-tertiary)]">
-              Active Gangs
-            </span>
-          </div>
-
-          <div className="text-2xl font-bold text-yellow-500">
-            {stats.gangs}
-          </div>
-        </div>
-
-      </div>
-
-      {/* AI Status */}
-
-      <div className="panel mb-5 p-4 flex items-center justify-between">
-
-        <div className="flex items-center gap-3">
-
-          <BrainCircuit className="w-5 h-5 text-[var(--color-accent)]" />
-
-          <div>
-
-            <h4 className="font-semibold text-sm">
-              AI Relationship Analysis
-            </h4>
-
-            <p className="text-xs text-[var(--color-text-tertiary)]">
-              Live criminal association mapping with confidence scoring
-            </p>
+            </div>
 
           </div>
 
         </div>
 
-        <div className="flex items-center gap-6 text-xs">
+        {/* Right Buttons */}
 
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap gap-3">
 
-            <Activity className="w-4 h-4 text-green-500" />
+          <button
+            onClick={() =>
+              setZoom(z => Math.min(z + .1, 2))
+            }
+            className="px-4 py-2 rounded-xl border border-[var(--color-border)] hover:bg-white/5 transition"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </button>
 
-            <span>
-              Live Analysis
-            </span>
+          <button
+            onClick={() =>
+              setZoom(z => Math.max(.6, z - .1))
+            }
+            className="px-4 py-2 rounded-xl border border-[var(--color-border)] hover:bg-white/5 transition"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </button>
 
-          </div>
+          <button
+            onClick={() =>
+              setOffset({
+                x: 0,
+                y: 0,
+              })
+            }
+            className="px-4 py-2 rounded-xl border border-[var(--color-border)] hover:bg-white/5 transition"
+          >
+            <LocateFixed className="w-4 h-4" />
+          </button>
 
-          <div className="flex items-center gap-2">
+          <button
+            className="px-4 py-2 rounded-xl border border-[var(--color-border)] hover:bg-white/5 transition"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
 
-            <Sparkles className="w-4 h-4 text-yellow-500" />
-
-            <span>
-              AI Confidence 96%
-            </span>
-
-          </div>
+          <button
+            className="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-600 text-white flex items-center gap-2 transition"
+          >
+            <Download className="w-4 h-4" />
+            Export
+          </button>
 
         </div>
 
       </div>
 
-      {loading ? (
+      {/* Search */}
 
-        <div className="h-[430px] flex items-center justify-center">
+      <div className="mt-8 flex flex-col lg:flex-row gap-4">
 
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{
-              repeat: Infinity,
-              duration: 1.2,
-              ease: "linear",
-            }}
-            className="w-10 h-10 rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-accent)]"
+        <div className="relative flex-1">
+
+          <Search className="absolute left-4 top-3.5 w-5 h-5 text-gray-400" />
+
+          <input
+            value={search}
+            onChange={(e) =>
+              setSearch(e.target.value)
+            }
+            placeholder="Search suspect, alias or gang..."
+            className="w-full pl-12 pr-4 py-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] outline-none focus:border-cyan-500"
           />
 
         </div>
 
-      ) : (
+        <button
+          className="px-5 py-3 rounded-2xl border border-[var(--color-border)] flex items-center gap-2 hover:bg-white/5"
+        >
+          <Filter className="w-4 h-4" />
+          Advanced Filters
+        </button>
 
-        <div className="relative rounded-2xl border border-[var(--color-border)] overflow-hidden bg-[var(--color-surface)]">
+      </div>
 
-          <svg
-            className="w-full h-[430px]"
-            viewBox="0 0 600 440"
+      {/* Filter Chips */}
+
+      <div className="flex flex-wrap gap-3 mt-6">
+
+        {[
+          "ALL",
+          "WANTED",
+          "GANG",
+          "FINANCIAL",
+          "FAMILY",
+          "ASSOCIATE",
+        ].map((item) => (
+
+          <button
+            key={item}
+            onClick={() =>
+              setFilter(item as FilterType)
+            }
+            className={`px-4 py-2 rounded-full text-sm transition
+            ${
+              filter === item
+                ? "bg-cyan-500 text-white"
+                : "border border-[var(--color-border)] hover:bg-white/5"
+            }`}
+          >
+            {item}
+          </button>
+
+        ))}
+
+      </div>
+
+      {/* KPI Cards */}
+
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-8">
+
+        <div className="panel p-4">
+
+          <Users className="w-6 h-6 text-cyan-400 mb-3" />
+
+          <p className="text-sm text-[var(--color-text-tertiary)]">
+            Suspects
+          </p>
+
+          <h2 className="text-3xl font-bold mt-1">
+            {insights.suspects}
+          </h2>
+
+        </div>
+
+        <div className="panel p-4">
+
+          <Network className="w-6 h-6 text-blue-400 mb-3" />
+
+          <p className="text-sm text-[var(--color-text-tertiary)]">
+            Relationships
+          </p>
+
+          <h2 className="text-3xl font-bold mt-1">
+            {insights.relationships}
+          </h2>
+
+        </div>
+
+        <div className="panel p-4">
+
+          <ShieldAlert className="w-6 h-6 text-red-500 mb-3" />
+
+          <p className="text-sm text-[var(--color-text-tertiary)]">
+            Wanted
+          </p>
+
+          <h2 className="text-3xl font-bold text-red-500 mt-1">
+            {insights.wanted}
+          </h2>
+
+        </div>
+
+        <div className="panel p-4">
+
+          <Building2 className="w-6 h-6 text-yellow-400 mb-3" />
+
+          <p className="text-sm text-[var(--color-text-tertiary)]">
+            Active Gangs
+          </p>
+
+          <h2 className="text-3xl font-bold text-yellow-400 mt-1">
+            {insights.gangs}
+          </h2>
+
+        </div>
+
+        <div className="panel p-4">
+
+          <Activity className="w-6 h-6 text-green-400 mb-3" />
+
+          <p className="text-sm text-[var(--color-text-tertiary)]">
+            Average Risk
+          </p>
+
+          <h2 className="text-3xl font-bold text-green-400 mt-1">
+            {insights.averageRisk}%
+          </h2>
+
+        </div>
+
+      </div>
+
+      {/* AI Insights */}
+
+      <div className="grid lg:grid-cols-3 gap-5 mt-8">
+
+        <div className="lg:col-span-2 panel p-5">
+
+          <div className="flex items-center gap-2 mb-4">
+
+            <BrainCircuit className="w-5 h-5 text-cyan-400" />
+
+            <h3 className="font-semibold">
+              AI Intelligence Summary
+            </h3>
+
+          </div>
+
+          <p className="text-sm leading-7 text-[var(--color-text-secondary)]">
+
+            The AI engine continuously analyses criminal
+            relationships, financial transactions, telecom
+            metadata and gang affiliations. Current analysis
+            indicates
+            <span className="font-semibold text-cyan-400">
+              {" "}
+              {insights.relationships}
+            </span>{" "}
+            verified relationships across
+            <span className="font-semibold text-yellow-400">
+              {" "}
+              {insights.gangs}
+            </span>{" "}
+            organized criminal groups.
+
+          </p>
+
+        </div>
+
+        <div className="panel p-5">
+
+          <div className="flex items-center gap-2 mb-4">
+
+            <Target className="w-5 h-5 text-red-400" />
+
+            <h3 className="font-semibold">
+              Highest Threat
+            </h3>
+
+          </div>
+
+          {insights.strongest && (
+
+            <>
+
+              <div className="text-xl font-bold">
+                {insights.strongest.name}
+              </div>
+
+              <div className="mt-2 text-red-400 text-3xl font-bold">
+                {insights.strongest.riskScore}%
+              </div>
+
+              <div className="mt-4 flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+
+                <Eye className="w-4 h-4" />
+
+                Continuous surveillance recommended
+
+              </div>
+
+            </>
+
+          )}
+
+        </div>
+
+      </div>
+            {/* ===================================================== */}
+      {/* NETWORK GRAPH */}
+      {/* ===================================================== */}
+
+      <div className="mt-8 relative rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden">
+
+        <div className="absolute top-5 left-5 z-20 flex gap-2">
+
+          <button
+            onClick={() => setShowLegend(!showLegend)}
+            className="px-4 py-2 rounded-xl border border-[var(--color-border)] bg-black/20 backdrop-blur hover:bg-white/5 transition"
+          >
+            <Info className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={() => setShowInsights(!showInsights)}
+            className="px-4 py-2 rounded-xl border border-[var(--color-border)] bg-black/20 backdrop-blur hover:bg-white/5 transition"
+          >
+            <BrainCircuit className="w-4 h-4" />
+          </button>
+
+        </div>
+
+        {/* Legend */}
+
+        <AnimatePresence>
+
+          {showLegend && (
+
+            <motion.div
+              initial={{ opacity: 0, x: -25 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -25 }}
+              className="absolute left-5 bottom-5 z-20 panel p-4 w-56"
+            >
+
+              <h4 className="font-semibold mb-3">
+                Relationship Legend
+              </h4>
+
+              <div className="space-y-2 text-sm">
+
+                <div className="flex items-center gap-3">
+                  <span className="w-3 h-3 rounded-full bg-yellow-500"></span>
+                  Gang Member
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="w-3 h-3 rounded-full bg-blue-500"></span>
+                  Associate
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="w-3 h-3 rounded-full bg-green-500"></span>
+                  Family
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="w-3 h-3 rounded-full bg-purple-500"></span>
+                  Financial
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="w-3 h-3 rounded-full bg-red-500"></span>
+                  Criminal Link
+                </div>
+
+              </div>
+
+            </motion.div>
+
+          )}
+
+        </AnimatePresence>
+
+        {/* AI Panel */}
+
+        <AnimatePresence>
+
+          {showInsights && (
+
+            <motion.div
+              initial={{ opacity: 0, x: 30 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 30 }}
+              className="absolute right-5 top-5 z-20 panel p-5 w-72"
+            >
+
+              <div className="flex items-center gap-2 mb-4">
+
+                <Sparkles className="w-5 h-5 text-cyan-400" />
+
+                <h3 className="font-semibold">
+                  AI Insights
+                </h3>
+
+              </div>
+
+              <div className="space-y-4 text-sm">
+
+                <div className="flex justify-between">
+                  <span>Highest Risk</span>
+                  <span className="text-red-500 font-semibold">
+                    {insights.strongest?.name}
+                  </span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span>Average Risk</span>
+                  <span>{insights.averageRisk}%</span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span>Wanted</span>
+                  <span>{insights.wanted}</span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span>Gang Count</span>
+                  <span>{insights.gangs}</span>
+                </div>
+
+              </div>
+
+              <div className="mt-5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 p-4">
+
+                <div className="flex items-center gap-2 mb-2">
+
+                  <BrainCircuit className="w-4 h-4 text-cyan-400" />
+
+                  <span className="font-semibold">
+                    AI Prediction
+                  </span>
+
+                </div>
+
+                <p className="text-xs leading-6 text-[var(--color-text-secondary)]">
+
+                  AI has detected multiple hidden criminal
+                  associations across active gang members.
+                  Recommend immediate surveillance on the
+                  highlighted suspects.
+
+                </p>
+
+              </div>
+
+            </motion.div>
+
+          )}
+
+        </AnimatePresence>
+
+        <svg
+          ref={svgRef}
+          viewBox="0 0 700 480"
+          className="w-full h-[700px] cursor-grab"
+        >
+
+          <g
+            transform={`translate(${offset.x},${offset.y}) scale(${zoom})`}
           >
 
-            <circle
-              cx="300"
-              cy="220"
-              r="75"
-              fill="none"
-              stroke="rgba(255,255,255,.05)"
-              strokeDasharray="5 5"
+            <defs>
+
+              <filter id="glow">
+
+                <feGaussianBlur
+                  stdDeviation="5"
+                  result="coloredBlur"
+                />
+
+                <feMerge>
+
+                  <feMergeNode in="coloredBlur" />
+
+                  <feMergeNode in="SourceGraphic" />
+
+                </feMerge>
+
+              </filter>
+
+              <linearGradient
+                id="lineGradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="0%"
+              >
+
+                <stop
+                  offset="0%"
+                  stopColor="#06B6D4"
+                />
+
+                <stop
+                  offset="100%"
+                  stopColor="#3B82F6"
+                />
+
+              </linearGradient>
+
+            </defs>
+
+            {/* Radar Rings */}
+
+            {[90, 170, 250].map((r) => (
+
+              <circle
+                key={r}
+                cx="350"
+                cy="240"
+                r={r}
+                fill="none"
+                stroke="rgba(255,255,255,.05)"
+                strokeDasharray="5 5"
+              />
+
+            ))}
+
+            {/* Center */}
+
+            <motion.circle
+              cx="350"
+              cy="240"
+              r="18"
+              fill="#06B6D4"
+              animate={{
+                scale: [1, 1.25, 1],
+              }}
+              transition={{
+                repeat: Infinity,
+                duration: 2,
+              }}
             />
 
-            <circle
-              cx="300"
-              cy="220"
-              r="150"
-              fill="none"
-              stroke="rgba(255,255,255,.04)"
-              strokeDasharray="4 4"
-            />
-
-            <circle
-              cx="300"
-              cy="220"
-              r="220"
-              fill="none"
-              stroke="rgba(255,255,255,.03)"
-              strokeDasharray="3 3"
-            />
+            <text
+              x="350"
+              y="275"
+              textAnchor="middle"
+              fontSize="11"
+              fill="white"
+              fontWeight="700"
+            >
+              AI CORE
+            </text>
 
             {/* Relationship Lines */}
 
             {links.map((link, index) => {
-                            const source = nodes.find(
-                (n) => n.id === link.source
-              );
 
-              const target = nodes.find(
-                (n) => n.id === link.target
-              );
+              const source =
+                visibleNodes.find(
+                  n => n.id === link.source
+                );
 
-              if (!source || !target) return null;
+              const target =
+                visibleNodes.find(
+                  n => n.id === link.target
+                );
+
+              if (!source || !target)
+                return null;
 
               const highlighted =
-                selectedNode
-                  ? selectedNode.id === source.id ||
-                    selectedNode.id === target.id
-                  : hoveredNode
-                  ? hoveredNode.id === source.id ||
-                    hoveredNode.id === target.id
-                  : false;
-
-              const confidence = Math.min(
-                99,
-                Math.round(link.strength * 18 + 72)
-              );
-
-              const mx =
-                (source.x! + target.x!) / 2;
-
-              const my =
-                (source.y! + target.y!) / 2;
+                connected.has(source.id) &&
+                connected.has(target.id);
 
               return (
 
-                <g
-                  key={index}
-                  onMouseEnter={() =>
-                    setHoveredLink({
-                      source: link.source,
-                      target: link.target,
-                      relationship: link.relationship,
-                      strength: link.strength,
-                    })
-                  }
-                  onMouseLeave={() =>
-                    setHoveredLink(null)
-                  }
-                >
+                <g key={index}>
 
-                  <line
+                  <motion.line
                     x1={source.x}
                     y1={source.y}
                     x2={target.x}
                     y2={target.y}
-                    stroke={getRelationshipColor(link.relationship)}
+                    stroke={relationColor(link.relationship)}
                     strokeWidth={
                       highlighted
-                        ? 3
-                        : 1.2 + link.strength * 0.4
+                        ? 3.5
+                        : 1.8
                     }
                     opacity={
                       selectedNode
-                        ? connectedNodes.has(source.id) &&
-                          connectedNodes.has(target.id)
+                        ? highlighted
                           ? 1
-                          : 0.12
-                        : highlighted
-                        ? 1
-                        : 0.35
+                          : .08
+                        : .45
                     }
-                    className="transition-all duration-300"
                   />
 
-                  {(highlighted ||
-                    hoveredLink?.source ===
-                      link.source) && (
-
-                    <motion.circle
-                      r="3"
-                      fill="#ffffff"
-                      animate={{
-                        cx: [
-                          source.x!,
-                          target.x!,
-                        ],
-                        cy: [
-                          source.y!,
-                          target.y!,
-                        ],
-                      }}
-                      transition={{
-                        repeat: Infinity,
-                        duration: 2.4,
-                        ease: "linear",
-                      }}
-                    />
-
-                  )}
-
-                  {hoveredLink?.source ===
-                    link.source &&
-                    hoveredLink?.target ===
-                      link.target && (
-
-                    <g>
-
-                      <rect
-                        x={mx - 58}
-                        y={my - 30}
-                        rx="8"
-                        width="116"
-                        height="38"
-                        fill="rgba(20,20,20,.92)"
-                      />
-
-                      <text
-                        x={mx}
-                        y={my - 15}
-                        textAnchor="middle"
-                        fill="white"
-                        fontSize="10"
-                        fontWeight="700"
-                      >
-                        {link.relationship}
-                      </text>
-
-                      <text
-                        x={mx}
-                        y={my}
-                        textAnchor="middle"
-                        fill="#9CA3AF"
-                        fontSize="9"
-                      >
-                        Confidence {confidence}%
-                      </text>
-
-                    </g>
-
-                  )}
+                  <motion.circle
+                    r="3"
+                    fill="#fff"
+                    filter="url(#glow)"
+                    animate={{
+                      cx: [
+                        source.x!,
+                        target.x!,
+                      ],
+                      cy: [
+                        source.y!,
+                        target.y!,
+                      ],
+                    }}
+                    transition={{
+                      repeat: Infinity,
+                      duration:
+                        2 +
+                        Math.random(),
+                      ease: "linear",
+                    }}
+                  />
 
                 </g>
 
               );
 
             })}
+                        {/* ========================= */}
+            {/* NODES */}
+            {/* ========================= */}
 
-            {/* Nodes */}
-
-            {nodes.map((node) => {
-
-              const config =
-                getNodeConfig(
-                  node.status,
-                  node.gang
-                );
+            {visibleNodes.map((node) => {
 
               const selected =
                 selectedNode?.id === node.id;
@@ -600,16 +1080,23 @@ export default function NetworkGraph({
               const hovered =
                 hoveredNode?.id === node.id;
 
-              const connected =
-                connectedNodes.has(node.id);
-
               const faded =
                 selectedNode &&
-                !connected;
+                !connected.has(node.id);
+
+              const color =
+                nodeColor(node);
 
               return (
-                                <g
+
+                <g
                   key={node.id}
+                  className="cursor-pointer"
+                  style={{
+                    opacity: faded
+                      ? .15
+                      : 1,
+                  }}
                   onMouseEnter={() =>
                     setHoveredNode(node)
                   }
@@ -617,6 +1104,7 @@ export default function NetworkGraph({
                     setHoveredNode(null)
                   }
                   onClick={() => {
+
                     setSelectedNode(
                       selected
                         ? null
@@ -626,82 +1114,126 @@ export default function NetworkGraph({
                     onSelectSuspect?.(
                       node.id
                     );
-                  }}
-                  className="cursor-pointer"
-                  style={{
-                    opacity: faded
-                      ? 0.18
-                      : 1,
+
                   }}
                 >
 
-                  {node.status ===
-                    "WANTED" && (
+                  {/* Outer Pulse */}
+
+                  {(hovered ||
+                    selected ||
+                    node.status ===
+                      "WANTED") && (
 
                     <motion.circle
+
                       cx={node.x}
+
                       cy={node.y}
+
                       r="18"
-                      fill={config.glow}
+
+                      fill={color}
+
+                      opacity=".15"
+
                       animate={{
                         scale: [
                           1,
-                          1.35,
+                          1.45,
                           1,
                         ],
                         opacity: [
-                          .45,
-                          .12,
-                          .45,
+                          .25,
+                          .05,
+                          .25,
                         ],
                       }}
+
                       transition={{
                         repeat:
                           Infinity,
-                        duration: 2.2,
+                        duration: 2,
                       }}
+
                     />
 
                   )}
 
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r={
-                      selected ||
-                      hovered
-                        ? 16
-                        : 12
-                    }
-                    fill="none"
-                    stroke={config.glow}
-                    strokeWidth="3"
-                  />
+                  {/* Glow */}
 
                   <circle
+
                     cx={node.x}
+
                     cy={node.y}
+
                     r={
-                      selected ||
-                      hovered
+                      hovered ||
+                      selected
+                        ? 16
+                        : 13
+                    }
+
+                    fill="none"
+
+                    stroke={color}
+
+                    strokeWidth="3"
+
+                    filter="url(#glow)"
+
+                  />
+
+                  {/* Node */}
+
+                  <motion.circle
+
+                    cx={node.x}
+
+                    cy={node.y}
+
+                    r={
+                      hovered ||
+                      selected
                         ? 9
                         : 7
                     }
-                    fill={config.fill}
+
+                    fill={color}
+
+                    whileHover={{
+                      scale: 1.3,
+                    }}
+
                   />
 
+                  {/* Name */}
+
                   <text
+
                     x={node.x}
+
                     y={
-                      node.y! + 28
+                      node.y! +
+                      28
                     }
+
                     textAnchor="middle"
-                    fontSize="10"
+
                     fill="white"
+
+                    fontSize="10"
+
                     fontWeight="600"
+
                   >
+
                     {node.name}
+
                   </text>
+
+                  {/* Floating Card */}
 
                   {(hovered ||
                     selected) && (
@@ -709,52 +1241,95 @@ export default function NetworkGraph({
                     <g>
 
                       <rect
+
                         x={
                           node.x! -
-                          55
+                          70
                         }
+
                         y={
                           node.y! -
-                          58
+                          80
                         }
-                        width="110"
-                        height="34"
-                        rx="8"
-                        fill="rgba(18,18,18,.95)"
+
+                        width="140"
+
+                        height="58"
+
+                        rx="10"
+
+                        fill="rgba(15,15,15,.95)"
+
                       />
 
                       <text
+
                         x={node.x}
+
                         y={
                           node.y! -
-                          42
+                          60
                         }
+
                         textAnchor="middle"
+
                         fill="#fff"
-                        fontSize="10"
+
+                        fontSize="11"
+
                         fontWeight="700"
+
                       >
+
                         {node.alias !==
                         "None"
                           ? node.alias
                           : node.name}
+
                       </text>
 
                       <text
+
                         x={node.x}
+
                         y={
                           node.y! -
-                          29
+                          43
                         }
+
                         textAnchor="middle"
+
                         fill="#9CA3AF"
+
                         fontSize="9"
+
                       >
-                        Risk{" "}
-                        {
-                          node.riskScore
+
+                        Risk Score :
+                        {" "}
+                        {node.riskScore}%
+
+                      </text>
+
+                      <text
+
+                        x={node.x}
+
+                        y={
+                          node.y! -
+                          27
                         }
-                        %
+
+                        textAnchor="middle"
+
+                        fill={color}
+
+                        fontSize="9"
+
+                      >
+
+                        {node.status}
+
                       </text>
 
                     </g>
@@ -767,261 +1342,356 @@ export default function NetworkGraph({
 
             })}
 
-          </svg>
+          </g>
 
-          <AnimatePresence>
+        </svg>
 
-            {hoveredLink && (
+        {/* Bottom Live Status */}
 
-              <motion.div
-                initial={{
-                  opacity: 0,
-                  y: 10,
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                }}
-                exit={{
-                  opacity: 0,
-                  y: 10,
-                }}
-                className="absolute top-4 right-4 panel px-4 py-3 w-60"
-              >
+        <div className="absolute bottom-5 right-5 panel px-5 py-3 flex items-center gap-4">
 
-                <h4 className="font-semibold text-sm mb-2">
-                  Relationship
-                </h4>
+          <motion.div
+            animate={{
+              opacity: [
+                .3,
+                1,
+                .3,
+              ],
+            }}
+            transition={{
+              repeat:
+                Infinity,
+              duration: 1.5,
+            }}
+            className="w-3 h-3 rounded-full bg-green-500"
+          />
 
-                <div className="space-y-1 text-xs">
+          <span className="text-sm">
 
-                  <div className="flex justify-between">
+            AI Engine Monitoring
+            {" "}
+            {visibleNodes.length}
+            {" "}
+            suspects
 
-                    <span>
-                      Type
-                    </span>
+          </span>
 
-                    <span className="font-medium">
-                      {
-                        hoveredLink.relationship
-                      }
-                    </span>
+        </div>
 
+      </div>
+
+      {/* ===================================================== */}
+      {/* SELECTED SUSPECT PANEL */}
+      {/* ===================================================== */}
+            <AnimatePresence>
+
+        {selectedNode && (
+
+          <motion.div
+            initial={{
+              opacity: 0,
+              y: 40,
+            }}
+            animate={{
+              opacity: 1,
+              y: 0,
+            }}
+            exit={{
+              opacity: 0,
+              y: 40,
+            }}
+            transition={{
+              duration: .25,
+            }}
+            className="mt-8 panel border border-[var(--color-border)] p-6 rounded-3xl"
+          >
+
+            <div className="flex flex-col xl:flex-row gap-8">
+
+              {/* Left */}
+
+              <div className="flex-1">
+
+                <div className="flex items-center gap-4">
+
+                  <div
+                    className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold text-white"
+                    style={{
+                      background: nodeColor(selectedNode),
+                    }}
+                  >
+                    {selectedNode.name.charAt(0)}
                   </div>
 
-                  <div className="flex justify-between">
+                  <div>
 
-                    <span>
-                      Confidence
-                    </span>
+                    <div className="flex items-center gap-3">
 
-                    <span className="text-green-500 font-semibold">
-                      {Math.min(
-                        99,
-                        Math.round(
-                          hoveredLink.strength*
-                            18 +
-                            72
-                        )
+                      <h2 className="text-2xl font-bold">
+                        {selectedNode.name}
+                      </h2>
+
+                      {selectedNode.alias !==
+                        "None" && (
+
+                        <span className="px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-400 text-xs">
+
+                          "{selectedNode.alias}"
+
+                        </span>
+
                       )}
-                      %
-                    </span>
+
+                    </div>
+
+                    <p className="text-sm text-[var(--color-text-tertiary)] mt-2">
+
+                      Criminal Intelligence Profile
+
+                    </p>
 
                   </div>
 
                 </div>
 
-              </motion.div>
+                {/* Stats */}
 
-            )}
+                <div className="grid md:grid-cols-4 gap-4 mt-8">
 
-          </AnimatePresence>
+                  <div className="panel p-4">
 
-          <AnimatePresence>
+                    <p className="text-xs text-[var(--color-text-tertiary)]">
 
-            {selectedNode && (
-                            <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 16 }}
-                transition={{ duration: 0.25 }}
-                className="absolute left-5 right-5 bottom-5 panel p-5 border border-[var(--color-border-strong)] shadow-2xl"
-              >
+                      Risk Score
 
-                <div className="flex items-start justify-between gap-5">
+                    </p>
 
-                  <div className="flex-1">
+                    <h2 className="text-3xl font-bold text-red-500 mt-2">
 
-                    <div className="flex items-center gap-3 mb-2">
+                      {selectedNode.riskScore}%
 
-                      <h3 className="text-lg font-semibold">
-                        {selectedNode.name}
-                      </h3>
-
-                      {selectedNode.alias !== "None" && (
-                        <span className="px-2 py-1 rounded-md bg-[var(--color-accent)]/10 text-[var(--color-accent)] text-xs">
-                          "{selectedNode.alias}"
-                        </span>
-                      )}
-
-                      <span
-                        className={`px-2 py-1 rounded-md text-xs font-semibold ${
-                          selectedNode.status === "WANTED"
-                            ? "bg-red-500/10 text-red-500"
-                            : "bg-green-500/10 text-green-500"
-                        }`}
-                      >
-                        {selectedNode.status}
-                      </span>
-
-                    </div>
-
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
-
-                      <div className="rounded-xl border border-[var(--color-border)] p-3">
-                        <p className="text-xs text-[var(--color-text-tertiary)]">
-                          Risk Score
-                        </p>
-                        <p className="text-xl font-bold text-red-500 mt-1">
-                          {selectedNode.riskScore}%
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-[var(--color-border)] p-3">
-                        <p className="text-xs text-[var(--color-text-tertiary)]">
-                          Threat Level
-                        </p>
-                        <p
-                          className={`text-lg font-semibold mt-1 ${
-                            getThreatLevel(selectedNode.riskScore).color
-                          }`}
-                        >
-                          {getThreatLevel(selectedNode.riskScore).label}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-[var(--color-border)] p-3">
-                        <p className="text-xs text-[var(--color-text-tertiary)]">
-                          Connections
-                        </p>
-                        <p className="text-xl font-bold mt-1">
-                          {
-                            links.filter(
-                              (l) =>
-                                l.source === selectedNode.id ||
-                                l.target === selectedNode.id
-                            ).length
-                          }
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-[var(--color-border)] p-3">
-                        <p className="text-xs text-[var(--color-text-tertiary)]">
-                          Gang
-                        </p>
-                        <p className="text-sm font-semibold mt-2">
-                          {selectedNode.gang}
-                        </p>
-                      </div>
-
-                    </div>
-
-                    <div className="mt-5 rounded-xl border border-[var(--color-border)] p-4">
-
-                      <div className="flex items-center gap-2 mb-2">
-
-                        <BrainCircuit className="w-4 h-4 text-[var(--color-accent)]" />
-
-                        <span className="font-semibold text-sm">
-                          AI Recommendation
-                        </span>
-
-                      </div>
-
-                      <p className="text-sm text-[var(--color-text-secondary)] leading-6">
-
-                        {selectedNode.status === "WANTED"
-                          ? "Deploy surveillance teams immediately. Monitor all connected associates and financial transactions. AI predicts a high probability of coordinated criminal activity."
-                          : "Continue intelligence monitoring. Cross-reference communication records with connected suspects and periodically reassess threat levels."}
-
-                      </p>
-
-                    </div>
+                    </h2>
 
                   </div>
 
-                  <div className="flex flex-col gap-2">
+                  <div className="panel p-4">
+
+                    <p className="text-xs text-[var(--color-text-tertiary)]">
+
+                      Connections
+
+                    </p>
+
+                    <h2 className="text-3xl font-bold mt-2">
+
+                      {
+
+                        links.filter(
+
+                          l =>
+
+                            l.source ===
+
+                              selectedNode.id ||
+
+                            l.target ===
+
+                              selectedNode.id
+
+                        ).length
+
+                      }
+
+                    </h2>
+
+                  </div>
+
+                  <div className="panel p-4">
+
+                    <p className="text-xs text-[var(--color-text-tertiary)]">
+
+                      Status
+
+                    </p>
+
+                    <h2
+                      className="text-lg font-bold mt-3"
+                      style={{
+                        color:
+                          nodeColor(selectedNode),
+                      }}
+                    >
+                      {selectedNode.status}
+                    </h2>
+
+                  </div>
+
+                  <div className="panel p-4">
+
+                    <p className="text-xs text-[var(--color-text-tertiary)]">
+
+                      Gang
+
+                    </p>
+
+                    <h2 className="text-lg font-bold mt-3">
+
+                      {selectedNode.gang}
+
+                    </h2>
+
+                  </div>
+
+                </div>
+
+                {/* AI Recommendation */}
+
+                <div className="panel mt-8 p-5">
+
+                  <div className="flex items-center gap-3 mb-4">
+
+                    <BrainCircuit className="w-5 h-5 text-cyan-400" />
+
+                    <h3 className="font-semibold">
+
+                      AI Recommendation
+
+                    </h3>
+
+                  </div>
+
+                  <p className="text-sm leading-7 text-[var(--color-text-secondary)]">
+
+                    {selectedNode.status ===
+                    "WANTED"
+                      ? "High-priority surveillance recommended. Monitor financial transactions, mobile communications, and known associates. Deploy field intelligence units immediately. AI predicts an elevated probability of coordinated criminal movement within the next 48 hours."
+                      : "Continue passive intelligence collection. Reassess communication metadata periodically and monitor linked associates for emerging criminal activity."}
+
+                  </p>
+
+                </div>
+
+              </div>
+
+              {/* Right */}
+
+              <div className="w-full xl:w-80">
+
+                <div className="panel p-5">
+
+                  <h3 className="font-semibold mb-5">
+
+                    Quick Actions
+
+                  </h3>
+
+                  <div className="space-y-3">
 
                     <button
                       onClick={() =>
-                        onSelectSuspect?.(selectedNode.id)
+                        onSelectSuspect?.(
+                          selectedNode.id
+                        )
                       }
-                      className="px-4 py-2 rounded-lg bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white text-sm font-medium transition-colors"
+                      className="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-600 transition text-white flex items-center justify-center gap-2"
                     >
-                      Open Dossier
+                      <ArrowRight className="w-4 h-4" />
+                      Open Full Dossier
                     </button>
 
                     <button
-                      className="px-4 py-2 rounded-lg border border-[var(--color-border)] hover:bg-white/5 text-sm"
+                      className="w-full py-3 rounded-xl border border-[var(--color-border)] hover:bg-white/5"
                     >
-                      Track Network
+                      Track Suspect
                     </button>
 
                     <button
-                      className="px-4 py-2 rounded-lg border border-[var(--color-border)] hover:bg-white/5 text-sm"
+                      className="w-full py-3 rounded-xl border border-[var(--color-border)] hover:bg-white/5"
                     >
-                      Export Report
+                      View Crime History
+                    </button>
+
+                    <button
+                      className="w-full py-3 rounded-xl border border-[var(--color-border)] hover:bg-white/5"
+                    >
+                      Export Intelligence
                     </button>
 
                     <button
                       onClick={() =>
                         setSelectedNode(null)
                       }
-                      className="flex items-center justify-center rounded-lg border border-[var(--color-border)] hover:bg-white/5 py-2"
+                      className="w-full py-3 rounded-xl border border-red-500/30 hover:bg-red-500/10 text-red-400 flex items-center justify-center gap-2"
                     >
                       <X className="w-4 h-4" />
+                      Close
                     </button>
 
                   </div>
 
                 </div>
 
-              </motion.div>
+                <div className="panel mt-5 p-5">
 
-            )}
+                  <div className="flex items-center gap-2 mb-4">
 
-          </AnimatePresence>
+                    <Activity className="w-5 h-5 text-green-400" />
 
-        </div>
+                    <h3 className="font-semibold">
 
-      )}
+                      Live AI Status
 
-      <div className="mt-5 flex flex-wrap gap-4 text-xs text-[var(--color-text-tertiary)]">
+                    </h3>
 
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-red-500"></span>
-          Wanted Suspect
-        </div>
+                  </div>
 
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-green-500"></span>
-          In Custody
-        </div>
+                  <div className="space-y-4 text-sm">
 
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-yellow-500"></span>
-          Gang Member
-        </div>
+                    <div className="flex justify-between">
+                      <span>Face Match</span>
+                      <span className="text-green-400">
+                        98%
+                      </span>
+                    </div>
 
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-blue-500"></span>
-          General Suspect
-        </div>
+                    <div className="flex justify-between">
+                      <span>Financial Pattern</span>
+                      <span className="text-yellow-400">
+                        91%
+                      </span>
+                    </div>
 
-      </div>
+                    <div className="flex justify-between">
+                      <span>Location Prediction</span>
+                      <span className="text-cyan-400">
+                        94%
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between">
+                      <span>Threat Index</span>
+                      <span className="text-red-500">
+                        HIGH
+                      </span>
+                    </div>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </motion.div>
+
+        )}
+
+      </AnimatePresence>
 
     </div>
 
-  );
+  </div>
 
+);
 }

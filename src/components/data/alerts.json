@@ -1,0 +1,122 @@
+[
+  {
+    "id": "ALT001",
+    "title": "Homicide Investigation Update",
+    "type": "CRITICAL",
+    "priority": "HIGH",
+    "district": "Chennai",
+    "relatedFIR": "FIR001",
+    "timestamp": "2026-07-25T09:30:00Z",
+    "status": "ACTIVE",
+    "description": "AI matched CCTV footage with a known offender. Investigation team notified.",
+    "recommendedAction": "Dispatch surveillance unit immediately."
+  },
+  {
+    "id": "ALT002",
+    "title": "Ransomware Activity Detected",
+    "type": "CYBER",
+    "priority": "CRITICAL",
+    "district": "Coimbatore",
+    "relatedFIR": "FIR002",
+    "timestamp": "2026-07-25T10:15:00Z",
+    "status": "ACTIVE",
+    "description": "Network monitoring identified ransomware communication with foreign servers.",
+    "recommendedAction": "Isolate affected systems and block IP addresses."
+  },
+  {
+    "id": "ALT003",
+    "title": "Repeat Theft Pattern",
+    "type": "PATTERN",
+    "priority": "MEDIUM",
+    "district": "Madurai",
+    "relatedFIR": "FIR003",
+    "timestamp": "2026-07-25T11:00:00Z",
+    "status": "ACTIVE",
+    "description": "AI detected similarities with three previous residential theft cases.",
+    "recommendedAction": "Increase night patrols in affected locality."
+  },
+  {
+    "id": "ALT004",
+    "title": "Financial Fraud Network",
+    "type": "FRAUD",
+    "priority": "HIGH",
+    "district": "Salem",
+    "relatedFIR": "FIR004",
+    "timestamp": "2026-07-25T12:20:00Z",
+    "status": "ACTIVE",
+    "description": "Suspicious transactions linked to multiple shell bank accounts.",
+    "recommendedAction": "Freeze identified bank accounts."
+  },
+  {
+    "id": "ALT005",
+    "title": "Narcotics Shipment Intercepted",
+    "type": "NARCOTICS",
+    "priority": "CRITICAL",
+    "district": "Tiruchirappalli",
+    "relatedFIR": "FIR005",
+    "timestamp": "2026-07-25T13:10:00Z",
+    "status": "ACTIVE",
+    "description": "AI predicts another shipment within the next 48 hours.",
+    "recommendedAction": "Deploy highway interception teams."
+  },
+  {
+    "id": "ALT006",
+    "title": "Wanted Suspect Spotted",
+    "type": "SURVEILLANCE",
+    "priority": "HIGH",
+    "district": "Vellore",
+    "relatedFIR": "FIR006",
+    "timestamp": "2026-07-25T14:40:00Z",
+    "status": "ACTIVE",
+    "description": "Face recognition identified a wanted robbery suspect near the bus terminal.",
+    "recommendedAction": "Nearest patrol units to verify identity."
+  },
+  {
+    "id": "ALT007",
+    "title": "Kidnapping Risk Alert",
+    "type": "KIDNAPPING",
+    "priority": "CRITICAL",
+    "district": "Erode",
+    "relatedFIR": "FIR007",
+    "timestamp": "2026-07-25T15:05:00Z",
+    "status": "ACTIVE",
+    "description": "Vehicle matching suspect description detected on highway CCTV.",
+    "recommendedAction": "Notify highway checkpoints immediately."
+  },
+  {
+    "id": "ALT008",
+    "title": "Gang Clash Warning",
+    "type": "PUBLIC_ORDER",
+    "priority": "MEDIUM",
+    "district": "Namakkal",
+    "relatedFIR": "FIR008",
+    "timestamp": "2026-07-25T16:30:00Z",
+    "status": "ACTIVE",
+    "description": "Social media monitoring predicts possible retaliation between rival groups.",
+    "recommendedAction": "Increase police presence."
+  },
+  {
+    "id": "ALT009",
+    "title": "Phishing Campaign",
+    "type": "CYBER",
+    "priority": "HIGH",
+    "district": "Chennai",
+    "relatedFIR": "FIR009",
+    "timestamp": "2026-07-25T17:20:00Z",
+    "status": "ACTIVE",
+    "description": "Thousands of phishing emails targeting banking customers detected.",
+    "recommendedAction": "Coordinate with banks to issue public advisory."
+  },
+  {
+    "id": "ALT010",
+    "title": "Loan Scam Victim Surge",
+    "type": "FRAUD",
+    "priority": "HIGH",
+    "district": "Tiruppur",
+    "relatedFIR": "FIR010",
+    "timestamp": "2026-07-25T18:00:00Z",
+    "status": "ACTIVE",
+    "description": "Over 500 victim records recovered from seized database.",
+    "recommendedAction": "Notify victims and initiate recovery process."
+  }
+]

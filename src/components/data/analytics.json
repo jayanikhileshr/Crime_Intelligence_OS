@@ -1,0 +1,115 @@
+{
+  "summary": {
+    "totalCases": 248,
+    "activeCases": 137,
+    "closedCases": 111,
+    "criticalCases": 26,
+    "wantedSuspects": 19,
+    "arrestedSuspects": 41,
+    "convictionRate": 82.4,
+    "caseClearanceRate": 44.8
+  },
+  "crimeByCategory": [
+    { "category": "HOMICIDE", "count": 18 },
+    { "category": "CYBER_CRIME", "count": 42 },
+    { "category": "THEFT", "count": 61 },
+    { "category": "FRAUD", "count": 39 },
+    { "category": "NARCOTICS", "count": 24 },
+    { "category": "ROBBERY", "count": 31 },
+    { "category": "ASSAULT", "count": 33 }
+  ],
+  "crimeByDistrict": [
+    { "district": "Chennai", "cases": 58 },
+    { "district": "Coimbatore", "cases": 37 },
+    { "district": "Madurai", "cases": 28 },
+    { "district": "Salem", "cases": 22 },
+    { "district": "Tiruchirappalli", "cases": 26 },
+    { "district": "Vellore", "cases": 19 },
+    { "district": "Erode", "cases": 17 },
+    { "district": "Namakkal", "cases": 13 },
+    { "district": "Tiruppur", "cases": 28 }
+  ],
+  "monthlyTrend": [
+    { "month": "Jan", "cases": 16 },
+    { "month": "Feb", "cases": 19 },
+    { "month": "Mar", "cases": 23 },
+    { "month": "Apr", "cases": 21 },
+    { "month": "May", "cases": 26 },
+    { "month": "Jun", "cases": 31 },
+    { "month": "Jul", "cases": 37 },
+    { "month": "Aug", "cases": 34 },
+    { "month": "Sep", "cases": 29 },
+    { "month": "Oct", "cases": 24 },
+    { "month": "Nov", "cases": 20 },
+    { "month": "Dec", "cases": 18 }
+  ],
+  "statusDistribution": [
+    {
+      "status": "UNDER_INVESTIGATION",
+      "count": 93
+    },
+    {
+      "status": "OPEN",
+      "count": 44
+    },
+    {
+      "status": "CLOSED",
+      "count": 111
+    }
+  ],
+  "severityDistribution": [
+    {
+      "severity": "LOW",
+      "count": 62
+    },
+    {
+      "severity": "MEDIUM",
+      "count": 91
+    },
+    {
+      "severity": "HIGH",
+      "count": 69
+    },
+    {
+      "severity": "CRITICAL",
+      "count": 26
+    }
+  ],
+  "topInvestigatingOfficers": [
+    {
+      "name": "Inspector Rajesh Kumar",
+      "casesSolved": 32
+    },
+    {
+      "name": "Inspector Priya Nair",
+      "casesSolved": 27
+    },
+    {
+      "name": "Inspector Arun Prakash",
+      "casesSolved": 24
+    },
+    {
+      "name": "Inspector Naveen",
+      "casesSolved": 22
+    },
+    {
+      "name": "Inspector Divya",
+      "casesSolved": 20
+    }
+  ],
+  "aiInsights": [
+    "Cyber crime incidents have increased by 18% over the last quarter.",
+    "Chennai district accounts for the highest number of active investigations.",
+    "Most theft cases occur between 10 PM and 3 AM.",
+    "Repeat offenders are involved in nearly 27% of robbery cases.",
+    "AI predicts a high probability of cyber fraud activity during upcoming festival seasons."
+  ],
+  "systemHealth": {
+    "database": "Healthy",
+    "aiEngine": "Operational",
+    "cctvNetwork": "96%",
+    "faceRecognition": "98.7%",
+    "predictionEngine": "Online",
+    "apiLatency": "42 ms"
+  }
+}

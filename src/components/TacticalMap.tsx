@@ -111,6 +111,9 @@ export default function TacticalMap({
 }: TacticalMapProps) {
   const [selectedStation, setSelectedStation] =
     useState<PoliceStation | null>(null);
+    useEffect(() => {
+  setSelectedStation(null);
+}, [activeCase]);
 
   const [zoom, setZoom] = useState(6);
 
@@ -145,7 +148,7 @@ export default function TacticalMap({
   const totalOfficers = useMemo(() => {
     return stations.reduce(
       (sum, station) =>
-        sum + station.activeOfficersCount,
+        sum + station.totalOfficers,
       0
     );
   }, [stations]);
@@ -153,7 +156,7 @@ export default function TacticalMap({
   const highRiskStations = useMemo(() => {
     return stations.filter(
       (station) =>
-        station.activeOfficersCount >= 40
+        station.totalOfficers >= 40
     );
   }, [stations]);
 
@@ -199,7 +202,7 @@ export default function TacticalMap({
         />
       </div>
 
-      <div className="absolute top-0 left-0 right-0 z-[1000] p-5">
+      <div className="absolute top-0 left-0 right-0 z-10 p-5 transition-all duration-300">
         <div className="backdrop-blur-xl bg-white/80 dark:bg-zinc-900/70 rounded-2xl border border-white/20 shadow-xl p-5">
 
           <div className="flex items-center justify-between">
@@ -230,11 +233,14 @@ export default function TacticalMap({
               </div>
 
               <button
-                onClick={() => setZoom(6)}
-                className="rounded-xl border px-4 py-2 hover:bg-blue-50 transition"
-              >
-                <RotateCcw className="w-4 h-4" />
-              </button>
+  onClick={() => {
+    setZoom(6);
+    setSelectedStation(null);
+  }}
+  className="rounded-xl border px-4 py-2 hover:bg-blue-50 transition"
+>
+  <RotateCcw className="w-4 h-4" />
+</button>
 
             </div>
 
@@ -325,14 +331,14 @@ export default function TacticalMap({
           <React.Fragment key={station.id}>
             <Circle
               center={[station.latitude, station.longitude]}
-              radius={station.activeOfficersCount * 120}
+              radius={Math.max(200, Number(station.totalOfficers ?? 0) * 120)}
               pathOptions={{
                 color:
-                  station.activeOfficersCount >= 40
+                  station.totalOfficers >= 40
                     ? "#EF4444"
                     : "#2563EB",
                 fillColor:
-                  station.activeOfficersCount >= 40
+                  station.totalOfficers >= 40
                     ? "#EF4444"
                     : "#2563EB",
                 fillOpacity: 0.12,
@@ -364,12 +370,12 @@ export default function TacticalMap({
 
                   <div className="text-sm">
                     <strong>Officers:</strong>{" "}
-                    {station.activeOfficersCount}
+                    {station.totalOfficers}
                   </div>
 
                   <div className="text-sm">
                     <strong>Status:</strong>{" "}
-                    {station.activeOfficersCount >= 40
+                    {station.totalOfficers >= 40
                       ? "High Alert"
                       : "Operational"}
                   </div>
@@ -406,13 +412,12 @@ export default function TacticalMap({
                 </div>
 
                 <div className="text-sm">
-                  <strong>Title:</strong> {activeCase.title}
-                </div>
+  <strong>Category:</strong> {activeCase.category}
+</div>
 
-                <div className="text-sm">
-                  <strong>Priority:</strong>{" "}
-                  {activeCase.priority}
-                </div>
+<div className="text-sm">
+  <strong>Severity:</strong> {activeCase.severity}
+</div>
 
                 <div className="text-sm">
                   <strong>Status:</strong>{" "}
@@ -455,7 +460,7 @@ export default function TacticalMap({
               <div className="flex justify-between">
                 <span>Officers</span>
                 <span className="font-medium">
-                  {selectedStation.activeOfficersCount}
+                  {selectedStation.totalOfficers}
                 </span>
               </div>
 
@@ -464,12 +469,12 @@ export default function TacticalMap({
 
                 <span
                   className={
-                    selectedStation.activeOfficersCount >= 40
+                    selectedStation.totalOfficers >= 40
                       ? "text-red-500 font-semibold"
                       : "text-emerald-500 font-semibold"
                   }
                 >
-                  {selectedStation.activeOfficersCount >= 40
+                  {selectedStation.totalOfficers >= 40
                     ? "High Alert"
                     : "Operational"}
                 </span>

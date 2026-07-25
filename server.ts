@@ -155,8 +155,39 @@ app.get("/api/firs/:id", (req: Request, res: Response) => {
 // Suspect Endpoints
 // -----------------------------------------------------
 
-app.get("/api/suspects", (_req: Request, res: Response) => {
-  res.json(dataStore.suspects);
+app.get("/api/suspects", (req: Request, res: Response) => {
+  let suspects = [...dataStore.suspects];
+
+  const search = String(req.query.search || "").toLowerCase();
+  const gang = String(req.query.gang || "");
+  const status = String(req.query.status || "");
+
+  if (search) {
+    suspects = suspects.filter(
+      (s) =>
+        s.name.toLowerCase().includes(search) ||
+        s.alias.toLowerCase().includes(search)
+    );
+  }
+
+  if (gang) {
+    suspects = suspects.filter(
+      (s) => s.gangAffiliation === gang
+    );
+  }
+
+  if (status) {
+    suspects = suspects.filter(
+      (s) => s.status === status
+    );
+  }
+
+  const limit = Number(req.query.limit || suspects.length);
+
+  res.json({
+    suspects: suspects.slice(0, limit),
+    total: suspects.length,
+  });
 });
 
 app.get("/api/suspects/:id", (req: Request, res: Response) => {

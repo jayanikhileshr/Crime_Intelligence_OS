@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Shield,
@@ -13,15 +13,23 @@ import {
   ChevronRight,
   Bell,
   Cpu,
-  Radio,
-  MapPinned,
   Siren,
-  UserCircle2
+  UserCircle2,
+  Clock3,
+  CalendarDays,
+  Radio,
+  Database,
+  Radar,
+  ShieldCheck,
+  Server,
+  AlertTriangle,
+  Globe,
 } from "lucide-react";
 
 interface SidebarProps {
   activeTab: string;
   onSelectTab: (tab: string) => void;
+  onExpandChange?: (expanded: boolean) => void;
 }
 
 interface MenuItem {
@@ -34,534 +42,1118 @@ interface MenuItem {
 export default function Sidebar({
   activeTab,
   onSelectTab,
+  onExpandChange,
 }: SidebarProps) {
 
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [expanded,setExpanded]=useState(false);
 
-  const menuItems: MenuItem[] = [
+  const [time,setTime]=useState(new Date());
+
+  useEffect(()=>{
+
+    const timer=setInterval(()=>{
+      setTime(new Date());
+    },1000);
+
+    return ()=>clearInterval(timer);
+
+  },[]);
+
+  const menuItems:MenuItem[]=useMemo(()=>[
+
     {
-      id: "dashboard",
-      label: "Command Center",
-      icon: <LayoutDashboard size={18} />,
+      id:"dashboard",
+      label:"Command Center",
+      icon:<LayoutDashboard size={19}/>
     },
+
     {
-      id: "firs",
-      label: "FIR Registry",
-      icon: <FileText size={18} />,
-      badge: "12",
+      id:"firs",
+      label:"FIR Registry",
+      icon:<FileText size={19}/>,
+      badge:"128"
     },
+
     {
-      id: "suspects",
-      label: "Suspect Dossiers",
-      icon: <Users size={18} />,
+      id:"suspects",
+      label:"Suspect Dossiers",
+      icon:<Users size={19}/>,
+      badge:"46"
     },
+
     {
-      id: "ai_modules",
-      label: "AI Intelligence",
-      icon: <Sparkles size={18} />,
+      id:"ai_modules",
+      label:"AI Intelligence",
+      icon:<Sparkles size={19}/>
     },
+
     {
-      id: "patrols",
-      label: "Patrol Grid",
-      icon: <Navigation size={18} />,
+      id:"patrols",
+      label:"Patrol Grid",
+      icon:<Navigation size={19}/>
     },
+
     {
-      id: "analytics",
-      label: "Analytics",
-      icon: <BarChart3 size={18} />,
-    },
-  ];
+      id:"analytics",
+      label:"Analytics",
+      icon:<BarChart3 size={19}/>
+    }
 
-  return (
-    <motion.aside
-      initial={false}
-      animate={{
-        width: isExpanded ? 280 : 78,
-      }}
-      transition={{
-        duration: 0.25,
-        ease: "easeInOut",
-      }}
-      onMouseEnter={() => setIsExpanded(true)}
-      onMouseLeave={() => setIsExpanded(false)}
-      className="fixed left-0 top-0 z-50 h-screen bg-[#08111f] border-r border-slate-800 flex flex-col shadow-2xl"
-    >
+  ],[]);
 
-      {/* =========================
-          HEADER
-      ========================== */}
+  return(
 
-      <div className="border-b border-slate-800 p-5">
+<motion.aside
 
-        <div className="flex items-center gap-3">
+initial={false}
 
-          <div className="relative">
+animate={{
+  width:expanded?295:82
+}}
 
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center shadow-lg">
+transition={{
+  type:"spring",
+  stiffness:260,
+  damping:26
+}}
 
-              <Shield className="text-white" size={22} />
+onMouseEnter={() => {
+  setExpanded(true);
+  onExpandChange?.(true);
+}}
 
-            </div>
+onMouseLeave={() => {
+  setExpanded(false);
+  onExpandChange?.(false);
+}}
 
-            <span className="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-green-500 border-2 border-[#08111f] animate-pulse" />
+className="fixed left-0 top-0 z-50 h-screen bg-gradient-to-b from-[#08111f] via-[#0c1728] to-[#08111f] border-r border-cyan-500/10 shadow-[0_0_50px_rgba(0,0,0,.55)] overflow-hidden flex flex-col"
 
-          </div>
+>
 
-          <AnimatePresence>
+<div className="absolute inset-0 pointer-events-none">
 
-            {isExpanded && (
+<div className="absolute -top-16 left-0 w-56 h-56 rounded-full bg-cyan-500/10 blur-3xl"/>
 
-              <motion.div
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0 }}
-              >
+<div className="absolute bottom-0 right-0 w-48 h-48 rounded-full bg-blue-500/10 blur-3xl"/>
 
-                <h2 className="text-white font-bold text-sm tracking-wide">
+</div>
 
-                  Crime Intelligence OS
+{/* ================================================= */}
 
-                </h2>
+<div className="relative border-b border-white/5 px-5 py-5">
 
-                <p className="text-slate-400 text-xs">
+<div className="flex items-center gap-4">
 
-                  Secure Command Center
+<div className="relative">
 
-                </p>
+<motion.div
 
-              </motion.div>
+animate={{
+rotate:360
+}}
 
-            )}
+transition={{
+repeat:Infinity,
+duration:18,
+ease:"linear"
+}}
 
-          </AnimatePresence>
+className="w-13 h-13 rounded-2xl bg-gradient-to-br from-cyan-500 via-blue-500 to-indigo-600 flex items-center justify-center shadow-2xl"
 
-        </div>
+>
 
-      </div>
+<Shield className="text-white" size={24}/>
 
-      {/* =========================
-            OFFICER CARD
-      ========================== */}
+</motion.div>
 
-      <AnimatePresence>
+<motion.span
 
-        {isExpanded && (
+animate={{
+scale:[1,1.3,1]
+}}
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="px-4 py-4"
-          >
+transition={{
+repeat:Infinity,
+duration:2
+}}
 
-            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+className="absolute -right-1 -bottom-1 w-3 h-3 rounded-full bg-green-400 border-2 border-[#08111f]"
 
-              <div className="flex items-center gap-3">
+/>
 
-                <UserCircle2
-                  className="text-cyan-400"
-                  size={40}
-                />
+</div>
 
-                <div>
+<AnimatePresence>
 
-                  <h3 className="text-white font-semibold text-sm">
+{expanded&&(
 
-                    Officer On Duty
+<motion.div
 
-                  </h3>
+initial={{
+opacity:0,
+x:-15
+}}
 
-                  <p className="text-xs text-slate-400">
+animate={{
+opacity:1,
+x:0
+}}
 
-                    Clearance Level IV
+exit={{
+opacity:0
+}}
 
-                  </p>
+>
 
-                </div>
+<h2 className="font-bold text-white text-[15px] tracking-wide">
 
-              </div>
+Crime Intelligence OS
 
-              <div className="mt-5 space-y-2">
+</h2>
 
-                <div className="flex justify-between text-xs">
+<p className="text-xs text-slate-400 mt-1">
 
-                  <span className="text-slate-400">
+National Intelligence Grid
 
-                    Threat Level
+</p>
 
-                  </span>
+</motion.div>
 
-                  <span className="text-red-400 font-semibold">
+)}
 
-                    HIGH
+</AnimatePresence>
 
-                  </span>
+</div>
 
-                </div>
+<AnimatePresence>
 
-                <div className="flex justify-between text-xs">
+{expanded&&(
 
-                  <span className="text-slate-400">
+<motion.div
 
-                    Active Cases
+initial={{
+opacity:0,
+height:0
+}}
 
-                  </span>
+animate={{
+opacity:1,
+height:"auto"
+}}
 
-                  <span className="text-white">
+exit={{
+opacity:0,
+height:0
+}}
 
-                    148
+className="mt-5 rounded-2xl border border-cyan-500/10 bg-cyan-500/5 p-4"
 
-                  </span>
+>
 
-                </div>
+<div className="flex items-center justify-between">
 
-                <div className="flex justify-between text-xs">
+<div className="flex items-center gap-2">
 
-                  <span className="text-slate-400">
+<Clock3 className="w-4 h-4 text-cyan-400"/>
 
-                    Patrol Units
+<span className="text-xs text-slate-400">
 
-                  </span>
+Live Time
 
-                  <span className="text-green-400">
+</span>
 
-                    31
+</div>
 
-                  </span>
+<span className="font-semibold text-white text-sm">
 
-                </div>
+{time.toLocaleTimeString()}
 
-              </div>
+</span>
 
-            </div>
+</div>
 
-          </motion.div>
+<div className="mt-3 flex items-center justify-between">
 
-        )}
+<div className="flex items-center gap-2">
 
-      </AnimatePresence>
-            {/* =========================
-            NAVIGATION
-      ========================== */}
+<CalendarDays className="w-4 h-4 text-cyan-400"/>
 
-      <nav className="flex-1 px-3 overflow-y-auto">
+<span className="text-xs text-slate-400">
 
-        <div className="mb-3 px-2">
+Date
 
-          {isExpanded && (
-            <span className="text-[11px] uppercase tracking-widest text-slate-500">
-              Main Navigation
-            </span>
-          )}
+</span>
 
-        </div>
+</div>
 
-        <div className="space-y-2">
+<span className="text-xs text-white">
 
-          {menuItems.map((item) => {
+{time.toLocaleDateString()}
 
-            const active = activeTab === item.id;
+</span>
 
-            return (
+</div>
 
-              <button
-                key={item.id}
-                onClick={() => onSelectTab(item.id)}
-                className={`relative w-full flex items-center rounded-xl transition-all duration-300 group overflow-hidden
-                ${
-                  active
-                    ? "bg-gradient-to-r from-cyan-500/20 to-blue-500/10 border border-cyan-500/30"
-                    : "hover:bg-slate-800 border border-transparent"
-                }`}
-              >
+</motion.div>
 
-                {/* Active Indicator */}
+)}
 
-                {active && (
-                  <motion.div
-                    layoutId="activeTab"
-                    className="absolute left-0 top-0 bottom-0 w-1 bg-cyan-400 rounded-r-full"
-                  />
-                )}
+</AnimatePresence>
 
-                <div className="flex items-center justify-center w-16 h-14 text-cyan-400">
+</div>
 
-                  {item.icon}
+{/* ================================================= */}
 
-                </div>
+<AnimatePresence>
 
-                <AnimatePresence>
+{expanded&&(
 
-                  {isExpanded && (
+<motion.div
 
-                    <motion.div
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0 }}
-                      className="flex-1 flex items-center justify-between pr-4"
-                    >
+initial={{
+opacity:0
+}}
 
-                      <span
-                        className={`text-sm font-medium ${
-                          active
-                            ? "text-white"
-                            : "text-slate-300 group-hover:text-white"
-                        }`}
-                      >
-                        {item.label}
-                      </span>
+animate={{
+opacity:1
+}}
 
-                      <div className="flex items-center gap-2">
+className="px-4 py-4"
 
-                        {item.badge && (
+>
 
-                          <span className="text-[10px] bg-red-500 text-white px-2 py-0.5 rounded-full">
+<div className="panel p-5">
 
-                            {item.badge}
+<div className="flex items-center gap-4">
 
-                          </span>
+<UserCircle2
 
-                        )}
+size={48}
 
-                        <ChevronRight
-                          size={15}
-                          className="text-slate-500 group-hover:text-cyan-400"
-                        />
+className="text-cyan-400"
 
-                      </div>
+/>
 
-                    </motion.div>
+<div>
 
-                  )}
+<h3 className="font-semibold text-white">
 
-                </AnimatePresence>
+Officer On Duty
 
-              </button>
+</h3>
 
-            );
+<p className="text-xs text-slate-400">
 
-          })}
+National Control Room
 
-        </div>
+</p>
 
-        {/* =========================
-                LIVE STATUS
-        ========================== */}
+</div>
 
-        {isExpanded && (
+</div>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mt-8 rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4"
-          >
+<div className="mt-5 space-y-3">
+
+<div className="flex justify-between text-sm">
+
+<span className="text-slate-400">
+
+Threat Level
+
+</span>
+
+<span className="font-bold text-red-400">
+
+HIGH
+
+</span>
+
+</div>
+
+<div className="flex justify-between text-sm">
+
+<span className="text-slate-400">
+
+Clearance
+
+</span>
+
+<span className="text-cyan-400">
+
+LEVEL IV
+
+</span>
+
+</div>
+
+<div className="flex justify-between text-sm">
+
+<span className="text-slate-400">
+
+Network
+
+</span>
+
+<span className="text-green-400">
+
+ONLINE
+
+</span>
+
+</div>
+
+</div>
+
+</div>
+
+</motion.div>
+
+)}
+
+</AnimatePresence>
+
+<nav className="flex-1 px-3 overflow-y-auto">
+
+{expanded&&(
+
+<p className="text-[11px] uppercase tracking-[.25em] text-slate-500 px-2 mb-3">
+
+Navigation
+
+</p>
+
+)}
+
+<div className="space-y-2">
+
+{menuItems.map(item=>{
+
+const active=activeTab===item.id;
+
+return(
+
+<motion.button
+
+key={item.id}
+
+whileHover={{
+x:4
+}}
+
+whileTap={{
+scale:.98
+}}
+
+onClick={()=>onSelectTab(item.id)}
+
+className={`relative w-full overflow-hidden rounded-2xl flex items-center transition-all duration-300 ${
+active
+?"bg-gradient-to-r from-cyan-500/20 to-blue-500/10 border border-cyan-400/30 shadow-[0_0_25px_rgba(6,182,212,.15)]"
+:"border border-transparent hover:bg-white/5"
+}`}
+
+>
+
+{active&&(
+
+<motion.div
+
+layoutId="active-sidebar"
+
+className="absolute left-0 top-0 bottom-0 w-1 rounded-r-full bg-cyan-400"
+
+/>
+
+)}
+
+<div className="w-16 h-14 flex items-center justify-center text-cyan-400">
+
+{item.icon}
+
+</div>
+<AnimatePresence>
+
+{expanded&&(
+
+<motion.div
+
+initial={{
+opacity:0,
+x:-8
+}}
+
+animate={{
+opacity:1,
+x:0
+}}
+
+exit={{
+opacity:0
+}}
+
+className="flex-1 pr-4 flex items-center justify-between"
+
+>
+
+<div>
+
+<div className={`text-sm font-semibold ${
+active
+?"text-white"
+:"text-slate-300 group-hover:text-white"
+}`}>
+
+{item.label}
+
+</div>
+
+{active&&(
+
+<div className="text-[11px] text-cyan-400 mt-1">
+
+Active Module
+
+</div>
+
+)}
+
+</div>
+
+<div className="flex items-center gap-2">
+
+{item.badge&&(
+
+<span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500 text-white">
+
+{item.badge}
+
+</span>
+
+)}
+
+<ChevronRight
+
+size={15}
+
+className={`transition ${
+active
+?"text-cyan-400"
+:"text-slate-500"
+}`}
+
+/>
+
+</div>
+
+</motion.div>
+
+)}
+
+</AnimatePresence>
+
+</motion.button>
+
+);
+
+})}
+
+</div>
+
+{/* ======================================= */}
+
+<AnimatePresence>
+
+{expanded&&(
+
+<motion.div
+
+initial={{
+opacity:0,
+y:20
+}}
+
+animate={{
+opacity:1,
+y:0
+}}
+
+className="mt-8 space-y-5"
+
+>
+
+<div className="panel p-5">
+
+<div className="flex items-center gap-2 mb-5">
+
+<Cpu className="w-5 h-5 text-cyan-400"/>
+
+<h3 className="font-semibold text-white">
+
+AI Core
+
+</h3>
+
+</div>
+
+<div className="space-y-4">
+
+<div className="flex justify-between text-sm">
+
+<span className="text-slate-400">
+
+Inference Engine
+
+</span>
+
+<div className="flex items-center gap-2">
+
+<span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
+
+<span className="text-green-400">
+
+ONLINE
+
+</span>
+
+</div>
+
+</div>
+
+<div className="flex justify-between text-sm">
+
+<span className="text-slate-400">
+
+Prediction Model
+
+</span>
+
+<span className="text-cyan-400">
+
+ACTIVE
+
+</span>
+
+</div>
+
+<div className="flex justify-between text-sm">
+
+<span className="text-slate-400">
+
+Knowledge Graph
+
+</span>
+
+<span className="text-green-400">
+
+SYNCED
+
+</span>
+
+</div>
+
+<div className="flex justify-between text-sm">
+
+<span className="text-slate-400">
+
+Database
+
+</span>
+
+<span className="text-green-400">
+
+CONNECTED
+
+</span>
+
+</div>
+
+</div>
+
+</div>
+
+{/* ======================================= */}
+
+<div className="panel p-5">
+
+<div className="flex items-center gap-2 mb-5">
+
+<Radar className="text-cyan-400 w-5 h-5"/>
+
+<h3 className="font-semibold text-white">
+
+Today's Summary
+
+</h3>
+
+</div>
+
+<div className="space-y-4">
+
+<div className="flex justify-between">
+
+<span className="text-slate-400 text-sm">
+
+New FIRs
+
+</span>
+
+<span className="font-bold text-cyan-400">
+
+27
+
+</span>
+
+</div>
+
+<div className="flex justify-between">
+
+<span className="text-slate-400 text-sm">
+
+Active Patrols
+
+</span>
+
+<span className="font-bold text-green-400">
+
+31
+
+</span>
+
+</div>
+
+<div className="flex justify-between">
+
+<span className="text-slate-400 text-sm">
+
+Critical Alerts
+
+</span>
+
+<span className="font-bold text-red-400">
+
+05
+
+</span>
+
+</div>
+
+<div className="flex justify-between">
+
+<span className="text-slate-400 text-sm">
+
+AI Confidence
+
+</span>
+
+<span className="font-bold text-cyan-400">
+
+98%
+
+</span>
+
+</div>
+
+</div>
+
+</div>
+
+{/* ======================================= */}
+
+<div className="panel p-5">
+
+<div className="flex items-center gap-2 mb-5">
+
+<Database className="text-cyan-400 w-5 h-5"/>
+
+<h3 className="font-semibold text-white">
+
+Live Services
+
+</h3>
+
+</div>
+
+<div className="space-y-3">
+
+{[
+"Crime Feed",
+"Network Graph",
+"Evidence DB",
+"AI Copilot",
+"Analytics Engine",
+"Dispatch"
+].map(service=>(
+
+<div
+
+key={service}
+
+className="flex justify-between items-center"
+
+>
+
+<span className="text-sm text-slate-300">
+
+{service}
+
+</span>
+
+<div className="flex items-center gap-2">
+
+<span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
+
+<span className="text-xs text-green-400">
+
+LIVE
+
+</span>
+
+</div>
+
+</div>
+
+))}
+
+</div>
+
+</div>
+
+</motion.div>
+
+)}
+
+</AnimatePresence>
+
+</nav>
+{/* ====================================================== */}
+{/* FOOTER */}
+{/* ====================================================== */}
+
+<div className="border-t border-white/5 p-3">
+
+  <AnimatePresence>
+
+    {expanded && (
+
+      <motion.div
+
+        initial={{
+          opacity:0,
+          y:15
+        }}
+
+        animate={{
+          opacity:1,
+          y:0
+        }}
+
+        exit={{
+          opacity:0
+        }}
+
+        className="space-y-4"
+
+      >
+
+        {/* ============================== */}
+        {/* SYSTEM HEALTH */}
+        {/* ============================== */}
+
+        <div className="panel p-4">
+
+          <div className="flex justify-between items-center">
 
             <div className="flex items-center gap-2">
 
-              <Cpu size={18} className="text-cyan-400" />
+              <ShieldCheck
+                size={18}
+                className="text-green-400"
+              />
 
-              <span className="text-sm text-white font-semibold">
+              <span className="text-sm font-semibold text-white">
 
-                System Status
+                System Health
 
               </span>
 
             </div>
 
-            <div className="space-y-3">
+            <span className="text-green-400 font-bold">
 
-              <div className="flex justify-between text-xs">
+              98%
 
-                <span className="text-slate-400">
+            </span>
 
-                  AI Engine
+          </div>
 
-                </span>
+          <div className="mt-4 h-2 rounded-full overflow-hidden bg-slate-800">
 
-                <span className="text-green-400">
+            <motion.div
 
-                  ONLINE
+              initial={{
+                width:0
+              }}
 
-                </span>
+              animate={{
+                width:"98%"
+              }}
 
-              </div>
+              transition={{
+                duration:1.2
+              }}
 
-              <div className="flex justify-between text-xs">
+              className="h-full rounded-full bg-gradient-to-r from-green-500 via-cyan-400 to-blue-500"
 
-                <span className="text-slate-400">
+            />
 
-                  Crime Feed
+          </div>
 
-                </span>
+          <div className="grid grid-cols-2 gap-3 mt-5">
 
-                <span className="text-green-400">
-
-                  LIVE
-
-                </span>
-
-              </div>
-
-              <div className="flex justify-between text-xs">
-
-                <span className="text-slate-400">
-
-                  Dispatch
-
-                </span>
-
-                <span className="text-yellow-400">
-
-                  ACTIVE
-
-                </span>
-
-              </div>
-
-              <div className="flex justify-between text-xs">
-
-                <span className="text-slate-400">
-
-                  Alert Level
-
-                </span>
-
-                <span className="text-red-400 font-semibold">
-
-                  HIGH
-
-                </span>
-
-              </div>
-
-            </div>
-
-          </motion.div>
-
-        )}
-
-      </nav>
-            {/* =========================
-            FOOTER
-      ========================== */}
-
-      <div className="border-t border-slate-800 p-3">
-
-        {isExpanded && (
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="rounded-2xl bg-slate-900 border border-slate-800 p-4 mb-3"
-          >
-
-            <div className="flex items-center justify-between">
+            <div className="rounded-xl bg-slate-900 border border-white/5 p-3">
 
               <div className="flex items-center gap-2">
 
-                <Activity
-                  size={16}
-                  className="text-green-400"
+                <Bell
+                  size={15}
+                  className="text-yellow-400"
                 />
 
-                <span className="text-sm text-white">
+                <span className="text-xs text-slate-400">
 
-                  System Health
+                  Alerts
 
                 </span>
 
               </div>
 
-              <span className="text-xs font-semibold text-green-400">
+              <p className="mt-2 text-2xl font-bold text-white">
 
-                98%
+                07
+
+              </p>
+
+            </div>
+
+            <div className="rounded-xl bg-slate-900 border border-white/5 p-3">
+
+              <div className="flex items-center gap-2">
+
+                <Siren
+                  size={15}
+                  className="text-red-400"
+                />
+
+                <span className="text-xs text-slate-400">
+
+                  Emergency
+
+                </span>
+
+              </div>
+
+              <p className="mt-2 text-2xl font-bold text-white">
+
+                03
+
+              </p>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        {/* ============================== */}
+        {/* SERVER STATUS */}
+        {/* ============================== */}
+
+        <div className="panel p-4">
+
+          <div className="flex items-center gap-2 mb-4">
+
+            <Server
+              size={18}
+              className="text-cyan-400"
+            />
+
+            <span className="font-semibold text-white">
+
+              Infrastructure
+
+            </span>
+
+          </div>
+
+          <div className="space-y-3">
+
+            {[
+              "Authentication",
+              "Realtime Sync",
+              "Analytics",
+              "AI Cluster"
+            ].map(item=>(
+
+              <div
+
+                key={item}
+
+                className="flex justify-between items-center"
+
+              >
+
+                <span className="text-sm text-slate-400">
+
+                  {item}
+
+                </span>
+
+                <div className="flex items-center gap-2">
+
+                  <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
+
+                  <span className="text-xs text-green-400">
+
+                    OK
+
+                  </span>
+
+                </div>
+
+              </div>
+
+            ))}
+
+          </div>
+
+        </div>
+
+        {/* ============================== */}
+        {/* BUILD INFO */}
+        {/* ============================== */}
+
+        <div className="panel p-4">
+
+          <div className="flex items-center gap-2 mb-4">
+
+            <Globe
+              size={18}
+              className="text-cyan-400"
+            />
+
+            <span className="font-semibold text-white">
+
+              Build Information
+
+            </span>
+
+          </div>
+
+          <div className="space-y-3 text-sm">
+
+            <div className="flex justify-between">
+
+              <span className="text-slate-400">
+
+                Version
+
+              </span>
+
+              <span className="text-white">
+
+                v2.0.1
 
               </span>
 
             </div>
 
-            <div className="mt-3 w-full h-2 rounded-full bg-slate-700 overflow-hidden">
+            <div className="flex justify-between">
 
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: "98%" }}
-                transition={{ duration: 1 }}
-                className="h-full rounded-full bg-gradient-to-r from-green-500 to-cyan-500"
-              />
+              <span className="text-slate-400">
 
-            </div>
+                Region
 
-            <div className="mt-4 grid grid-cols-2 gap-2">
+              </span>
 
-              <div className="rounded-xl bg-slate-800 p-3">
+              <span className="text-white">
 
-                <div className="flex items-center gap-2">
+                India South
 
-                  <Bell
-                    size={15}
-                    className="text-yellow-400"
-                  />
-
-                  <span className="text-xs text-slate-300">
-
-                    Alerts
-
-                  </span>
-
-                </div>
-
-                <p className="text-lg font-bold text-white mt-1">
-
-                  07
-
-                </p>
-
-              </div>
-
-              <div className="rounded-xl bg-slate-800 p-3">
-
-                <div className="flex items-center gap-2">
-
-                  <Siren
-                    size={15}
-                    className="text-red-400"
-                  />
-
-                  <span className="text-xs text-slate-300">
-
-                    Emergencies
-
-                  </span>
-
-                </div>
-
-                <p className="text-lg font-bold text-white mt-1">
-
-                  03
-
-                </p>
-
-              </div>
+              </span>
 
             </div>
 
-          </motion.div>
+            <div className="flex justify-between">
 
-        )}
+              <span className="text-slate-400">
 
-        <button
-          className="w-full flex items-center justify-center gap-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-all py-3"
-        >
+                Security
 
-          <Settings size={18} />
+              </span>
 
-          {isExpanded && <span>Settings</span>}
+              <span className="text-green-400">
 
-        </button>
+                VERIFIED
+
+              </span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </motion.div>
+
+    )}
+
+  </AnimatePresence>
+
+  <button
+
+    className="mt-4 w-full rounded-2xl bg-slate-800 hover:bg-slate-700 transition-all py-3 flex items-center justify-center gap-3 text-slate-300 hover:text-white"
+
+  >
+
+    <Settings size={18}/>
+
+    {expanded && (
+
+      <span className="font-medium">
+
+        Settings
+
+      </span>
+
+    )}
+
+  </button>
+
+  {expanded && (
+
+    <div className="mt-4 text-center">
+
+      <div className="text-[11px] text-slate-500">
+
+        Crime Intelligence OS
 
       </div>
 
-    </motion.aside>
+      <div className="text-[10px] text-slate-600 mt-1">
 
-  );
+        National Secure Intelligence Platform
+
+      </div>
+
+    </div>
+
+  )}
+
+</div>
+
+</motion.aside>
+
+);
 
 }
